@@ -16,6 +16,7 @@ class MetronomeAudio(initial: Settings, private val onFailure: () -> Unit) {
     @Volatile var settings = initial
     @Volatile private var active: Session? = null
     private val executor = Executors.newSingleThreadExecutor { task -> Thread(task, "Metronome PCM") }
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private data class Marker(val frame: Long, val beat: Int, val meter: Meter)
     private class Session {
