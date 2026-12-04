@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">龙娘の节拍器</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#061619</item>
+        <item name="android:statusBarColor">#061619</item>
+        <item name="android:navigationBarColor">#061619</item>
+        <item name="android:colorAccent">#59E8DA</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
