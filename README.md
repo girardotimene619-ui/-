@@ -25,7 +25,7 @@
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-# 已启动 Android 模拟器或连接设备时，可运行多点触控集成测试。
+# 已启动 Android 模拟器或连接设备时，可运行多点触控、旋转和设置恢复集成测试。
 ./gradlew connectedDebugAndroidTest
 ```
 

@@ -1,6 +1,7 @@
 package com.ryunome.metronome
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -10,6 +11,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -34,10 +37,62 @@ class MultitouchTest {
         }
     }
 
+    @Test fun rotationKeepsPlaybackAndTargetBpmAndSettingsSurviveRelaunch() {
+        clearSettings()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var original: MainActivity
+            scenario.onActivity {
+                original = it
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+            awaitLayout(scenario, landscape = false)
+            scenario.onActivity {
+                val input = TouchInput(it)
+                input.find("提高 BPM").performClick()
+                input.find("播放").performClick()
+                input.find("暂停")
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            awaitLayout(scenario, landscape = true)
+            scenario.onActivity {
+                assertSame(original, it)
+                val input = TouchInput(it)
+                input.find("暂停")
+                input.find("目标 BPM 121")
+                val left = input.find("L ")
+                val right = input.find("R ")
+                assertEquals(left.top, right.top)
+                assertTrue(kotlin.math.abs(left.width - right.width) <= 1)
+                assertTrue(left.right < right.left)
+            }
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { TouchInput(it).find("目标 BPM 121") }
+        }
+    }
+
+    private fun awaitLayout(scenario: ActivityScenario<MainActivity>, landscape: Boolean) {
+        val deadline = SystemClock.uptimeMillis() + 15_000
+        do {
+            var matches = false
+            scenario.onActivity {
+                val root = it.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+                matches = root.width > 0 && root.height > 0 && (root.width > root.height) == landscape
+            }
+            if (matches) return
+            Thread.sleep(50)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("Orientation did not reach the requested layout (landscape=$landscape)")
+    }
+
+    private fun clearSettings() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("metronome", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
     private fun runGestureTest(block: (TouchInput, Long) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.targetContext.getSharedPreferences("metronome", Context.MODE_PRIVATE)
-            .edit().clear().commit()
+        clearSettings()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
